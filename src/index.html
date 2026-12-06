@@ -1,39 +1,461 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="stylesheet" href="styles.css" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tauri App</title>
-    <script type="module" src="/main.js" defer></script>
-  </head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Time Tracker</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10151d;
+      --panel: #171f2b;
+      --panel-soft: #1c2735;
+      --border: #29384a;
+      --text: #edf3fa;
+      --muted: #91a1b5;
+      --faint: #687b91;
+      --blue: #79aee8;
+      --blue-soft: #1c3550;
+      --blue-border: #315578;
+      --danger: #e4a5a5;
+      --danger-bg: #3b252d;
+      --green: #9dc8dc;
+      --green-bg: #1b3544;
+    }
 
-  <body>
-    <main class="container">
-      <h1>Welcome to Tauri</h1>
+    * { box-sizing: border-box; }
 
-      <div class="row">
-        <a href="https://tauri.app" target="_blank">
-          <img src="/assets/tauri.svg" class="logo tauri" alt="Tauri logo" />
-        </a>
-        <a
-          href="https://developer.mozilla.org/en-US/docs/Web/JavaScript"
-          target="_blank"
-        >
-          <img
-            src="/assets/javascript.svg"
-            class="logo vanilla"
-            alt="JavaScript logo"
-          />
-        </a>
+    html, body {
+      width: 100%;
+      height: 100%;
+      padding: 15px;
+      min-width: 260px;
+      min-height: 0;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+    }
+
+    body {
+      padding: clamp(8px, 2.5vh, 14px) clamp(9px, 2.5vw, 14px);
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(7px, 1.5vh, 12px);
+    }
+
+    .timer-panel {
+      position: relative;
+      flex: 0 0 auto;
+      overflow: hidden;
+      min-height: 150px;
+      padding: 18px 14px 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background:
+              radial-gradient(ellipse at 50% 28%, rgba(83, 145, 207, .12), transparent 64%),
+              linear-gradient(145deg, #1a2635, var(--panel));
+    }
+
+    .watermark {
+      position: absolute;
+      width: min(150px, 58%);
+      height: auto;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -48%);
+      color: #91c5f5;
+      opacity: .065;
+      pointer-events: none;
+    }
+
+    .rate {
+      position: absolute;
+      top: 10px;
+      right: 11px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .rate input {
+      width: 57px;
+      height: 24px;
+      padding: 0 6px;
+      border: 1px solid #344a61;
+      border-radius: 6px;
+      outline: none;
+      background: rgba(10, 17, 26, .55);
+      color: var(--text);
+      font: inherit;
+      font-size: 11px;
+      text-align: right;
+    }
+
+    .timer-label, .elapsed, .status { position: relative; z-index: 1; }
+
+    .timer-label {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .elapsed {
+      margin: 9px 0 8px;
+      font-size: 50px;
+      line-height: 1;
+      font-weight: 550;
+      letter-spacing: -.055em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border: 1px solid #31546b;
+      border-radius: 99px;
+      background: var(--green-bg);
+      color: #b4d5e5;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #8bc9e7;
+      box-shadow: 0 0 7px rgba(139, 201, 231, .45);
+    }
+
+    .stop-button {
+      flex: 0 0 auto;
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid #65414b;
+      border-radius: 9px;
+      background: var(--danger-bg);
+      color: #efc1c5;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: default;
+    }
+
+    .stop-icon {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+
+    .note-wrap {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    .note {
+      width: 100%;
+      min-height: 34px;
+      max-height: 58px;
+      resize: none;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      background: var(--panel);
+      color: var(--text);
+      font: inherit;
+      font-size: 11px;
+    }
+
+    .note::placeholder { color: #71849a; }
+
+    .sessions-section {
+      flex: 1 1 auto;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .section-heading {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      color: #dfe9f4;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .period-select {
+      max-width: 125px;
+      height: 25px;
+      padding: 0 22px 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--muted);
+      font: inherit;
+      font-size: 10px;
+      outline: none;
+    }
+
+    .sessions {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #405873 transparent;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--panel);
+    }
+
+    .session {
+      min-height: 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #283647;
+    }
+
+    .session:last-child { border-bottom: 0; }
+
+    .session-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .session-note {
+      overflow: hidden;
+      color: #d8e3ef;
+      font-size: 10px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .session-time {
+      color: var(--faint);
+      font-size: 9px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-duration {
+      color: #dce8f5;
+      font-size: 10px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .totals-section { flex: 0 0 auto; }
+
+    .totals {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .total-card {
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: linear-gradient(145deg, #192534, #151e29);
+    }
+
+    .total-title {
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .total-values {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .total-hours {
+      color: #f0f4f8;
+      font-size: clamp(14px, 4.2vw, 18px);
+      font-weight: 600;
+      letter-spacing: -.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .total-money {
+      color: var(--blue);
+      font-size: clamp(11px, 3.1vw, 13px);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footnote {
+      flex: 0 0 auto;
+      color: #61758b;
+      font-size: 8px;
+      text-align: center;
+    }
+
+    @media (max-height: 520px) {
+      body { padding-top: 7px; padding-bottom: 7px; }
+      .app { gap: 6px; }
+      .timer-panel { min-height: 150px; padding-top: 15px; padding-bottom: 9px; }
+      .elapsed { margin: 6px 0; font-size: 50px; }
+      .stop-button { min-height: 33px; }
+      .note { min-height: 30px; padding-top: 6px; padding-bottom: 6px; }
+      .total-card { padding: 7px 8px; }
+      .total-title { margin-bottom: 5px; }
+    }
+
+    @media (max-width: 320px) {
+      .total-card { padding-left: 7px; padding-right: 7px; }
+      .total-hours { font-size: 14px; }
+      .total-money { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+<main class="app">
+
+
+  <section class="timer-panel" aria-label="Current timer">
+    <label class="rate">
+      <span>Rate</span>
+      <input type="text" inputmode="decimal" value="$75.00" aria-label="Hourly rate" />
+      <span>/ hr</span>
+    </label>
+    <svg class="watermark" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+      <circle cx="80" cy="84" r="57" stroke="currentColor" stroke-width="5"/>
+      <circle cx="80" cy="84" r="48" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 7"/>
+      <path d="M80 48v36l25 15" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M66 9h28M80 9v18M111 22l8 8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <div class="timer-label">Elapsed Time</div>
+    <div class="elapsed">01:24:36</div>
+    <div class="status"><span class="status-dot"></span> Tracking</div>
+  </section>
+
+  <button class="stop-button" type="button" aria-label="Stop tracking">
+    <span class="stop-icon" aria-hidden="true"></span>
+    Stop Tracking
+  </button>
+
+  <section class="note-wrap">
+    <label class="field-label" for="session-note">Session Note</label>
+    <textarea class="note" id="session-note" rows="2" placeholder="What are you working on?">Implementing the train interaction system</textarea>
+  </section>
+
+  <section class="sessions-section">
+    <div class="section-heading">
+      <h2>Billing Period Sessions</h2>
+      <select class="period-select" aria-label="Session date range">
+        <option>Current period</option>
+        <option>Previous period</option>
+        <option>All sessions</option>
+      </select>
+    </div>
+    <div class="sessions">
+      <div class="session">
+        <div class="session-info">
+          <span class="session-note">Level design and environment work</span>
+          <span class="session-time">09:00 AM – 10:30 AM</span>
+        </div>
+        <span class="session-duration">1h 30m</span>
       </div>
-      <p>Click on the Tauri logo to learn more about the framework</p>
+      <div class="session">
+        <div class="session-info">
+          <span class="session-note">Implementing the train interaction system</span>
+          <span class="session-time">11:00 AM – 11:45 AM</span>
+        </div>
+        <span class="session-duration">45m</span>
+      </div>
+    </div>
+    
+  </section>
 
-      <form class="row" id="greet-form">
-        <input id="greet-input" placeholder="Enter a name..." />
-        <button type="submit">Greet</button>
-      </form>
-      <p id="greet-msg"></p>
-    </main>
-  </body>
+  <section class="totals-section">
+    <div class="section-heading">
+      <h2>Time &amp; Earnings</h2>
+    </div>
+    <div class="totals">
+      <article class="total-card">
+        <div class="total-title">Totals Today</div>
+        <div class="total-values">
+          <span class="total-hours">2h 15m</span>
+          <span class="total-money">$168.75</span>
+        </div>
+      </article>
+      <article class="total-card">
+        <div class="total-title">Billing Period</div>
+        <div class="total-values">
+          <span class="total-hours">18h 40m</span>
+          <span class="total-money">$1,400.00</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="footnote">Static preview · Data and timer controls coming soon</div>
+</main>
+</body>
 </html>
