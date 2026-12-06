@@ -397,8 +397,17 @@
     }
     
     .titlebar-left .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 7px;
       color: var(--muted);
       margin-top: 6px;
+    }
+
+    .titlebar-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
     }
 
     [data-tauri-drag-region] {
@@ -434,7 +443,15 @@
   <div class="app-window">
     <div class="custom-titlebar">
       <div class="titlebar-left section-heading" data-tauri-drag-region>
-        <h2 class="section-heading">Time Tracker</h2>
+        <h2 class="section-heading">
+          <svg class="titlebar-icon" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          Time Tracker
+        </h2>
       </div>
 
       <div class="window-controls">
