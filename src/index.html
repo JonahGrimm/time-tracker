@@ -28,10 +28,10 @@
     html, body {
       width: 100%;
       height: 100%;
-      padding: 15px;
       min-width: 260px;
       min-height: 0;
       margin: 0;
+      padding: 0;
       overflow: hidden;
       background: var(--bg);
       color: var(--text);
@@ -40,14 +40,25 @@
     }
 
     body {
-      padding: clamp(8px, 2.5vh, 14px) clamp(9px, 2.5vw, 14px);
       display: flex;
       justify-content: center;
+    }
+    
+    .content-area {
+      padding: 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .content-wrapper {
+      align-items: center;
+      display: flex;
+      flex-direction: column;
     }
 
     .app {
       width: 100%;
-      max-width: 430px;
       height: 100%;
       min-height: 0;
       display: flex;
@@ -226,9 +237,9 @@
     }
 
     .section-heading h2 {
-      margin: 0;
+      margin: 10px 0 0 0;
       color: #dfe9f4;
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 650;
       letter-spacing: .08em;
       text-transform: uppercase;
@@ -357,8 +368,6 @@
     }
 
     @media (max-height: 520px) {
-      body { padding-top: 7px; padding-bottom: 7px; }
-      .app { gap: 6px; }
       .timer-panel { min-height: 150px; padding-top: 15px; padding-bottom: 9px; }
       .elapsed { margin: 6px 0; font-size: 50px; }
       .stop-button { min-height: 33px; }
@@ -372,90 +381,179 @@
       .total-hours { font-size: 14px; }
       .total-money { font-size: 10px; }
     }
+
+    .custom-titlebar {
+      height: 34px;
+      display: flex;
+      justify-content: space-between;
+      background: #111a26;
+      border-bottom: 1px solid #263548;
+      user-select: none;
+    }
+
+    .titlebar-left {
+      flex: 1;
+      padding-left: 12px;
+    }
+    
+    .titlebar-left .section-heading {
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    [data-tauri-drag-region] {
+      app-region: drag;
+      -webkit-app-region: drag;
+    }
+
+    .window-controls {
+      display: flex;
+    }
+
+    .win-btn {
+      width: 42px;
+      border: none;
+      background: transparent;
+      color: #9aabc0;
+      cursor: pointer;
+    }
+
+    .win-btn:hover {
+      background: #26364a;
+      color: white;
+    }
+
+    .win-btn.close:hover {
+      background: #b83e4b;
+    }
   </style>
 </head>
 <body>
 <main class="app">
 
-
-  <section class="timer-panel" aria-label="Current timer">
-    <label class="rate">
-      <span>Rate</span>
-      <input type="text" inputmode="decimal" value="$75.00" aria-label="Hourly rate" />
-      <span>/ hr</span>
-    </label>
-    <svg class="watermark" viewBox="0 0 160 160" fill="none" aria-hidden="true">
-      <circle cx="80" cy="84" r="57" stroke="currentColor" stroke-width="5"/>
-      <circle cx="80" cy="84" r="48" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 7"/>
-      <path d="M80 48v36l25 15" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M66 9h28M80 9v18M111 22l8 8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
-    </svg>
-    <div class="timer-label">Elapsed Time</div>
-    <div class="elapsed">01:24:36</div>
-    <div class="status"><span class="status-dot"></span> Tracking</div>
-  </section>
-
-  <button class="stop-button" type="button" aria-label="Stop tracking">
-    <span class="stop-icon" aria-hidden="true"></span>
-    Stop Tracking
-  </button>
-
-  <section class="note-wrap">
-    <label class="field-label" for="session-note">Session Note</label>
-    <textarea class="note" id="session-note" rows="2" placeholder="What are you working on?">Implementing the train interaction system</textarea>
-  </section>
-
-  <section class="sessions-section">
-    <div class="section-heading">
-      <h2>Billing Period Sessions</h2>
-      <select class="period-select" aria-label="Session date range">
-        <option>Current period</option>
-        <option>Previous period</option>
-        <option>All sessions</option>
-      </select>
-    </div>
-    <div class="sessions">
-      <div class="session">
-        <div class="session-info">
-          <span class="session-note">Level design and environment work</span>
-          <span class="session-time">09:00 AM – 10:30 AM</span>
-        </div>
-        <span class="session-duration">1h 30m</span>
+  <div class="app-window">
+    <div class="custom-titlebar">
+      <div class="titlebar-left section-heading" data-tauri-drag-region>
+        <h2 class="section-heading">Time Tracker</h2>
       </div>
-      <div class="session">
-        <div class="session-info">
-          <span class="session-note">Implementing the train interaction system</span>
-          <span class="session-time">11:00 AM – 11:45 AM</span>
-        </div>
-        <span class="session-duration">45m</span>
+
+      <div class="window-controls">
+        <button class="win-btn" id="minimize">&#x2013;</button>
+        <button class="win-btn" id="maximize">&#x25A2;</button>
+        <button class="win-btn close" id="close">&#x2715;</button>
+      </div>
+    </div>
+
+    <div class="content-wrapper">
+      <div class="content-area">
+        <section class="timer-panel" aria-label="Current timer">
+          <label class="rate">
+            <input type="text" inputmode="decimal" value="$75.00" aria-label="Hourly rate" />
+            <span>/ hr</span>
+          </label>
+          <svg class="watermark" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <circle cx="80" cy="84" r="57" stroke="currentColor" stroke-width="5"/>
+            <circle cx="80" cy="84" r="48" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 7"/>
+            <path d="M80 48v36l25 15" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M66 9h28M80 9v18M111 22l8 8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <div class="timer-label">Elapsed Time</div>
+          <div class="elapsed">01:24:36</div>
+          <div class="status"><span class="status-dot"></span> Tracking</div>
+        </section>
+  
+        <button class="stop-button" type="button" aria-label="Stop tracking">
+          <span class="stop-icon" aria-hidden="true"></span>
+          Stop Tracking
+        </button>
+  
+        <section class="note-wrap">
+          <label class="field-label" for="session-note">Session Note</label>
+          <textarea class="note" id="session-note" rows="2" placeholder="What are you working on?">Implementing the train interaction system</textarea>
+        </section>
+  
+        <section class="sessions-section">
+          <div class="section-heading">
+            <label class="field-label">Billing Period Sessions</label>
+            <select class="period-select" aria-label="Session date range">
+              <option>Today</option>
+              <option>Yesterday</option>
+              <option>All sessions</option>
+            </select>
+          </div>
+          <div class="sessions">
+            <div class="session">
+              <div class="session-info">
+                <span class="session-note">Level design and environment work</span>
+                <span class="session-time">09:00 AM – 10:30 AM</span>
+              </div>
+              <span class="session-duration">1h 30m</span>
+            </div>
+            <div class="session">
+              <div class="session-info">
+                <span class="session-note">Implementing the train interaction system</span>
+                <span class="session-time">11:00 AM – 11:45 AM</span>
+              </div>
+              <span class="session-duration">45m</span>
+            </div>
+            <div class="session">
+              <div class="session-info">
+                <span class="session-note">Working on the code</span>
+                <span class="session-time">10:00 AM – 10:45 AM</span>
+              </div>
+              <span class="session-duration">45m</span>
+            </div>
+            <div class="session">
+              <div class="session-info">
+                <span class="session-note">Working on the game</span>
+                <span class="session-time">9:00 AM – 9:45 AM</span>
+              </div>
+              <span class="session-duration">45m</span>
+            </div>
+          </div>
+  
+        </section>
+  
+        <section class="totals-section">
+          <div class="section-heading">
+            <h2>Time &amp; Earnings</h2>
+          </div>
+          <div class="totals">
+            <article class="total-card">
+              <div class="total-title">Totals Today</div>
+              <div class="total-values">
+                <span class="total-hours">2h 15m</span>
+                <span class="total-money">$168.75</span>
+              </div>
+            </article>
+            <article class="total-card">
+              <div class="total-title">Billing Period</div>
+              <div class="total-values">
+                <span class="total-hours">18h 40m</span>
+                <span class="total-money">$1,400.00</span>
+              </div>
+            </article>
+          </div>
+        </section>
+  
+        <div class="footnote">Static preview · Data and timer controls coming soon</div>
       </div>
     </div>
     
-  </section>
-
-  <section class="totals-section">
-    <div class="section-heading">
-      <h2>Time &amp; Earnings</h2>
-    </div>
-    <div class="totals">
-      <article class="total-card">
-        <div class="total-title">Totals Today</div>
-        <div class="total-values">
-          <span class="total-hours">2h 15m</span>
-          <span class="total-money">$168.75</span>
-        </div>
-      </article>
-      <article class="total-card">
-        <div class="total-title">Billing Period</div>
-        <div class="total-values">
-          <span class="total-hours">18h 40m</span>
-          <span class="total-money">$1,400.00</span>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <div class="footnote">Static preview · Data and timer controls coming soon</div>
+</div>
 </main>
 </body>
+
+<script>
+  const appWindow = window.__TAURI__.window.getCurrentWindow();
+
+  document.getElementById("minimize").onclick = () =>
+          appWindow.minimize();
+
+  document.getElementById("maximize").onclick = () =>
+          appWindow.toggleMaximize();
+
+  document.getElementById("close").onclick = () =>
+          appWindow.close();
+</script>
 </html>
