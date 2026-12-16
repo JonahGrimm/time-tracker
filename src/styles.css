@@ -595,3 +595,97 @@ body {
   background: #26384d;
   color: white;
 }
+
+/* Start Tracking button */
+
+.start-button {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid #376b50;
+  border-radius: 9px;
+  background: #1c3b2b;
+  color: #a9dfba;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.start-button:hover {
+  background: #254e38;
+  border-color: #4b9568;
+}
+
+.start-icon {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+
+/* Stop button interaction */
+.stop-button {
+  cursor: pointer;
+}
+
+.stop-button:hover {
+  background: #50303a;
+  border-color: #95606c;
+}
+
+/* Tracking theme */
+
+body.is-tracking {
+  --bg: #111a17;
+  --panel: #192720;
+  --panel-soft: #203329;
+  --border: #304b3a;
+  --text: #edf7ef;
+  --muted: #a0b8a6;
+  --faint: #718c79;
+
+  --blue: #91d6a5;
+  --blue-soft: #244532;
+  --blue-border: #427451;
+}
+
+body.is-tracking .timer-panel {
+  border-color: #365b42;
+  background:
+          radial-gradient(ellipse at 50% 28%, rgba(92, 185, 119, .16), transparent 64%),
+          linear-gradient(145deg, #20372a, var(--panel));
+}
+
+body.is-tracking .watermark {
+  color: #9de4b1;
+}
+
+body.is-tracking .rate input {
+  border-color: #42634c;
+}
+
+body.is-tracking .status {
+  border-color: #426c4d;
+  background: #23432d;
+  color: #b4e5bf;
+}
+
+body.is-tracking .status-dot {
+  background: #83d99b;
+  box-shadow: 0 0 7px rgba(131, 217, 155, .5);
+}
+
+body.is-tracking .total-card {
+  background: linear-gradient(145deg, #203329, #192720);
+}
+
+body.is-tracking .sessions {
+  scrollbar-color: #466b50 transparent;
+}

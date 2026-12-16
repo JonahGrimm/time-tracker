@@ -1,7 +1,6 @@
 ﻿const appWindow = window.__TAURI__.window.getCurrentWindow();
 const { open, save } = window.__TAURI__.dialog;
 const { invoke } = window.__TAURI__.core;
-
 let workbookPath = null;
 
 // ------------------------------------
@@ -74,8 +73,8 @@ async function openWorkbook() {
         );
 
         workbookPath = settings.workbook_path;
-
         showWorkbookView();
+        await refreshTrackingState();
 
     } catch (error) {
         console.error("Failed to open workbook:", error);
@@ -116,6 +115,7 @@ async function createWorkbook() {
 
         workbookPath = settings.workbook_path;
         showWorkbookView();
+        await refreshTrackingState();
 
     } catch (error) {
         console.error("Failed to create workbook:", error);
@@ -173,6 +173,7 @@ async function initializeApp() {
 
         if (settings.workbook_exists) {
             showWorkbookView();
+            await refreshTrackingState();
         } else {
             workbookPath = null;
             showEmptyState();
@@ -185,3 +186,114 @@ async function initializeApp() {
 }
 
 initializeApp();
+
+// ------------------------------------
+// Start/Stop feature
+// ------------------------------------
+
+const startButton = document.getElementById("start-button");
+const stopButton = document.getElementById("stop-button");
+let trackingStartTimestamp = null;
+let timerInterval = null;
+
+function updateTimer() {
+    const timerDisplay = document.getElementById("elapsed-time");
+
+    if (!timerDisplay || trackingStartTimestamp === null) return;
+
+    const elapsed = Math.max(
+        0,
+        Math.floor((Date.now() - trackingStartTimestamp) / 1000)
+    );
+
+    const hours = Math.floor(elapsed / 3600);
+    const minutes = Math.floor((elapsed % 3600) / 60);
+    const seconds = elapsed % 60;
+
+    timerDisplay.textContent = [
+        String(hours).padStart(2, "0"),
+        String(minutes).padStart(2, "0"),
+        String(seconds).padStart(2, "0")
+    ].join(":");
+}
+
+function setTrackingUI(isTracking, startTimestamp = null) {
+    document.body.classList.toggle("is-tracking", isTracking);
+
+    startButton.hidden = isTracking;
+    stopButton.hidden = !isTracking;
+
+    trackingStartTimestamp = isTracking ? startTimestamp : null;
+
+    if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+
+    if (isTracking) {
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+    } else {
+        const timerDisplay = document.getElementById("elapsed-time");
+        if (timerDisplay) timerDisplay.textContent = "00:00:00";
+    }
+}
+
+async function refreshTrackingState() {
+    if (!workbookPath) {
+        setTrackingUI(false);
+        return;
+    }
+
+    try {
+        const state = await invoke("get_tracking_state", {
+            path: workbookPath
+        });
+
+        setTrackingUI(
+            state.is_tracking,
+            state.start_timestamp
+        );
+    } catch (error) {
+        console.error("Failed to retrieve tracking state:", error);
+        setTrackingUI(false);
+    }
+}
+
+startButton.addEventListener("click", async () => {
+    try {
+        const state = await invoke("start_tracking", {
+            path: workbookPath
+        });
+
+        setTrackingUI(
+            state.is_tracking,
+            state.start_timestamp
+        );
+    } catch (error) {
+        console.error("Failed to start tracking:", error);
+    }
+});
+
+stopButton.addEventListener("click", async () => {
+    try {
+        const noteInput = document.getElementById("session-note");
+
+        const state = await invoke("stop_tracking", {
+            path: workbookPath,
+            note: noteInput ? noteInput.value : ""
+        });
+
+        // Clear the note only after Rust successfully saves it.
+        if (noteInput) {
+            noteInput.value = "";
+        }
+
+        setTrackingUI(
+            state.is_tracking,
+            state.start_timestamp
+        );
+    } catch (error) {
+        console.error("Failed to stop tracking:", error);
+    }
+});

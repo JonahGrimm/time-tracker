@@ -17,6 +17,9 @@ pub fn run() {
             settings::set_workbook_path,
             workbook::create_workbook,
             workbook::open_workbook,
+            workbook::get_tracking_state,
+            workbook::start_tracking,
+            workbook::stop_tracking,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application")

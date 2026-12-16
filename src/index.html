@@ -92,18 +92,22 @@
             <path d="M66 9h28M80 9v18M111 22l8 8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
           </svg>
           <div class="timer-label">Elapsed Time</div>
-          <div class="elapsed">01:24:36</div>
-          <div class="status"><span class="status-dot"></span> Tracking</div>
+          <div class="elapsed" id="elapsed-time">01:24:36</div>
         </section>
-  
-        <button class="stop-button" type="button" aria-label="Stop tracking">
+
+        <button class="start-button" id="start-button" type="button">
+          <span class="start-icon" aria-hidden="true"></span>
+          Start Tracking
+        </button>
+
+        <button class="stop-button" id="stop-button" type="button" aria-label="Stop tracking" hidden>
           <span class="stop-icon" aria-hidden="true"></span>
           Stop Tracking
         </button>
   
         <section class="note-wrap">
           <label class="field-label" for="session-note">Session Note</label>
-          <textarea class="note" id="session-note" rows="2" placeholder="What are you working on?">Implementing the train interaction system</textarea>
+          <textarea class="note" id="session-note" rows="2" placeholder="What are you working on?"></textarea>
         </section>
   
         <section class="sessions-section">

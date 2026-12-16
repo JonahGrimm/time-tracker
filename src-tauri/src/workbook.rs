@@ -2,6 +2,8 @@
 use tauri::AppHandle;
 use umya_spreadsheet::*;
 use umya_spreadsheet::structs::HorizontalAlignmentValues;
+use chrono::{Local, NaiveDate, NaiveTime, TimeZone};
+use serde::Serialize;
 
 #[tauri::command]
 pub fn open_workbook(path: String) -> Result<(), String> {
@@ -118,14 +120,12 @@ pub fn create_workbook(
             .alignment_mut()
             .set_horizontal(HorizontalAlignmentValues::Right);
     }
-    // D and G: Center aligned
-    for col in ["D"] {
-        sheet
-            .column_dimension_mut(col)
-            .style_mut()
-            .alignment_mut()
-            .set_horizontal(HorizontalAlignmentValues::Center);
-    }
+    // D and G: Display up to 2 decimal places, centered
+    let mut decimal_style = Style::default();
+    decimal_style.number_format_mut().set_format_code("0.##");
+    decimal_style.alignment_mut().set_horizontal(HorizontalAlignmentValues::Center);
+    sheet.set_style_by_range("D2:D1000", &decimal_style);
+    sheet.set_style("G2", decimal_style);
     
     // Save the workbook.
     writer::xlsx::write(&book, file_path)
@@ -133,4 +133,219 @@ pub fn create_workbook(
     
     // Remember this workbook as the selected timesheet.
     crate::settings::set_workbook_path(app, path)
+}
+
+
+#[derive(Debug, Serialize)]
+pub struct TrackingState {
+    pub is_tracking: bool,
+    pub start_timestamp: Option<i64>,
+}
+
+// ------------------------------------
+// Workbook helpers
+// ------------------------------------
+
+fn load_tracking_workbook(
+    path: &str,
+) -> Result<umya_spreadsheet::Workbook, String> {
+    let file_path = Path::new(path);
+
+    if !file_path.is_file() {
+        return Err("The selected timesheet does not exist.".into());
+    }
+
+    umya_spreadsheet::reader::xlsx::read(file_path)
+        .map_err(|e| format!("Failed to read workbook: {}", e))
+}
+
+fn get_start_timestamp(
+    date: &str,
+    time: &str,
+) -> Result<i64, String> {
+    let date = NaiveDate::parse_from_str(date, "%Y-%m-%d")
+        .map_err(|_| format!("Invalid session date: {}", date))?;
+
+    let time = NaiveTime::parse_from_str(time, "%H:%M:%S")
+        .map_err(|_| format!("Invalid session start time: {}", time))?;
+
+    let datetime = date.and_time(time);
+
+    Local
+        .from_local_datetime(&datetime)
+        .earliest()
+        .map(|dt| dt.timestamp_millis())
+        .ok_or_else(|| "Could not interpret the session start time.".into())
+}
+
+// Returns the row number and start timestamp of an unfinished session.
+fn find_active_session(
+    sheet: &umya_spreadsheet::Worksheet,
+) -> Result<Option<(u32, i64)>, String> {
+    let mut active_session: Option<(u32, i64)> = None;
+
+    for row in 2..=sheet.highest_row() {
+        let date = sheet.value(format!("A{}", row));
+        let start_time = sheet.value(format!("B{}", row));
+        let end_time = sheet.value(format!("C{}", row));
+
+        if date.trim().is_empty()
+            || start_time.trim().is_empty()
+            || !end_time.trim().is_empty()
+        {
+            continue;
+        }
+
+        if active_session.is_some() {
+            return Err(
+                "Multiple unfinished sessions were found in this workbook."
+                    .into()
+            );
+        }
+
+        let timestamp = get_start_timestamp(&date, &start_time)?;
+
+        active_session = Some((row, timestamp));
+    }
+
+    Ok(active_session)
+}
+
+fn save_tracking_workbook(
+    book: &umya_spreadsheet::Workbook,
+    path: &str,
+) -> Result<(), String> {
+    umya_spreadsheet::writer::xlsx::write(book, Path::new(path))
+        .map_err(|e| format!("Failed to save workbook: {}", e))
+}
+
+// ------------------------------------
+// Get tracking state
+// ------------------------------------
+
+#[tauri::command]
+pub fn get_tracking_state(
+    path: String,
+) -> Result<TrackingState, String> {
+    let book = load_tracking_workbook(&path)?;
+
+    let sheet = book
+        .sheet_by_name("Sheet1")
+        .map_err(|e| format!("Could not access worksheet: {}", e))?;
+
+    match find_active_session(sheet)? {
+        Some((_, timestamp)) => Ok(TrackingState {
+            is_tracking: true,
+            start_timestamp: Some(timestamp),
+        }),
+
+        None => Ok(TrackingState {
+            is_tracking: false,
+            start_timestamp: None,
+        }),
+    }
+}
+
+// ------------------------------------
+// Start tracking
+// ------------------------------------
+
+#[tauri::command]
+pub fn start_tracking(
+    path: String,
+) -> Result<TrackingState, String> {
+    let mut book = load_tracking_workbook(&path)?;
+
+    let sheet = book
+        .sheet_by_name_mut("Sheet1")
+        .map_err(|e| format!("Could not access worksheet: {}", e))?;
+
+    // Prevent starting another session while one is active.
+    if find_active_session(sheet)?.is_some() {
+        return Err("A tracking session is already active.".into());
+    }
+
+    let now = Local::now();
+
+    let date = now.format("%Y-%m-%d").to_string();
+    let time = now.format("%H:%M:%S").to_string();
+    let timestamp = now.timestamp_millis();
+
+    // Find the first available entry row.
+    let mut row = 2;
+
+    while !sheet.value(format!("A{}", row)).trim().is_empty()
+        || !sheet.value(format!("B{}", row)).trim().is_empty()
+    {
+        row += 1;
+    }
+
+    // Write the session start.
+    sheet.cell_mut(format!("A{}", row)).set_value(date);
+    sheet.cell_mut(format!("B{}", row)).set_value(time);
+
+    // Explicitly leave the remaining session fields empty.
+    sheet.cell_mut(format!("C{}", row)).set_value("");
+    sheet.cell_mut(format!("D{}", row)).set_value("");
+    sheet.cell_mut(format!("E{}", row)).set_value("");
+
+    save_tracking_workbook(&book, &path)?;
+
+    Ok(TrackingState {
+        is_tracking: true,
+        start_timestamp: Some(timestamp),
+    })
+}
+
+// ------------------------------------
+// Stop tracking
+// ------------------------------------
+
+#[tauri::command]
+pub fn stop_tracking(
+    path: String,
+    note: String,
+) -> Result<TrackingState, String> {
+    let mut book = load_tracking_workbook(&path)?;
+
+    let sheet = book
+        .sheet_by_name_mut("Sheet1")
+        .map_err(|e| format!("Could not access worksheet: {}", e))?;
+
+    let (row, start_timestamp) = find_active_session(sheet)?
+        .ok_or_else(|| "There is no active tracking session.".to_string())?;
+
+    let now = Local::now();
+    let end_timestamp = now.timestamp_millis();
+
+    // Calculate duration using the full date and time.
+    let elapsed_seconds =
+        (end_timestamp - start_timestamp) as f64 / 1000.0;
+
+    if elapsed_seconds < 0.0 {
+        return Err("The system clock is earlier than the session start.".into());
+    }
+
+    // Store duration as decimal hours.
+    let duration_hours = elapsed_seconds / 3600.0;
+
+    // Write the session end.
+    sheet
+        .cell_mut(format!("C{}", row))
+        .set_value(now.format("%H:%M:%S").to_string());
+
+    sheet
+        .cell_mut(format!("D{}", row))
+        .set_value_number(duration_hours);
+
+    sheet
+        .cell_mut(format!("E{}", row))
+        .set_value(note);
+
+    save_tracking_workbook(&book, &path)?;
+
+    Ok(TrackingState {
+        is_tracking: false,
+        start_timestamp: None,
+    })
 }
