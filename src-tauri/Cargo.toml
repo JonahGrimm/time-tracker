@@ -26,6 +26,7 @@ csv = "1.4.0"
 umya-spreadsheet = "3.1.1"
 tauri-plugin-dialog = "2.9.0"
 tauri-plugin-fs = "2.8.0"
+open = "5.4.5"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

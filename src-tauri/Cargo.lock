@@ -3983,6 +3983,7 @@ name = "time-tracker"
 version = "0.1.0"
 dependencies = [
  "csv",
+ "open",
  "serde",
  "serde_json",
  "tauri",

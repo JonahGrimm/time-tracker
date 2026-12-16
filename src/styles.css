@@ -428,3 +428,170 @@ body {
 .win-btn.close:hover {
   background: #b83e4b;
 }
+
+
+/* Content view switching */
+
+.content-wrapper {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  justify-content: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.content-area {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Empty workbook state */
+
+.empty-state {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 25px;
+}
+
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1a2635, var(--panel));
+  color: var(--blue);
+}
+
+.empty-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.empty-title {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+.empty-description {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.empty-actions {
+  width: 100%;
+  max-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 23px;
+}
+
+.primary-button,
+.secondary-button {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.primary-button {
+  border: 1px solid var(--blue-border);
+  background: var(--blue-soft);
+  color: #c7e2ff;
+}
+
+.primary-button:hover {
+  background: #274766;
+  border-color: var(--blue);
+}
+
+.secondary-button {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: #c5d2e0;
+}
+
+.secondary-button:hover {
+  background: var(--panel-soft);
+  border-color: #405873;
+}
+
+/* Titlebar file dropdown */
+
+.file-menu {
+  position: relative;
+  height: 100%;
+}
+
+.file-menu > .win-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 42px;
+  padding: 0;
+}
+
+.file-menu > .win-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.file-dropdown {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  z-index: 20;
+  width: 178px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #192432;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+  display: none;
+}
+
+.file-dropdown.open {
+  display: flex;
+  flex-direction: column;
+}
+
+.file-dropdown button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #dce6f1;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.file-dropdown button:hover {
+  background: #26384d;
+  color: white;
+}
