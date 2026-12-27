@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "time-tracker",
+  "productName": "Time Tracker",
   "version": "1.0.0",
   "identifier": "com.jonah.time-tracker",
   "build": {
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "time-tracker",
+        "title": "Time Tracker",
         "width": 378,
         "height": 620,
         "decorations": false,
