@@ -20,6 +20,9 @@ pub fn run() {
             workbook::get_tracking_state,
             workbook::start_tracking,
             workbook::stop_tracking,
+            workbook::get_hourly_rate,
+            workbook::set_hourly_rate,
+            workbook::get_workbook_totals,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application")

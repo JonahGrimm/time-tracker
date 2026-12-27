@@ -75,9 +75,12 @@ async function openWorkbook() {
         workbookPath = settings.workbook_path;
         showWorkbookView();
         await refreshTrackingState();
+        await refreshHourlyRate();
+        await refreshWorkbookTotals();
 
     } catch (error) {
         console.error("Failed to open workbook:", error);
+        DisplayError("Failed to open workbook");
     }
 }
 
@@ -116,9 +119,12 @@ async function createWorkbook() {
         workbookPath = settings.workbook_path;
         showWorkbookView();
         await refreshTrackingState();
+        await refreshHourlyRate();
+        await refreshWorkbookTotals();
 
     } catch (error) {
         console.error("Failed to create workbook:", error);
+        DisplayError("Failed to create workbook");
     }
 }
 
@@ -135,6 +141,7 @@ async function launchWorkbook() {
         });
     } catch (error) {
         console.error("Failed to open timesheet:", error);
+        DisplayError("Failed to open timesheet");
     }
 }
 
@@ -160,6 +167,55 @@ document.getElementById("menu-open-sheet").onclick = () => {
     launchWorkbook();
 };
 
+// ------------------------------------
+// Hourly rate feature
+// ------------------------------------
+
+const hourlyRateInput = document.getElementById("hourly-rate");
+
+async function refreshHourlyRate() {
+    if (!workbookPath) return;
+
+    try {
+        const rate = await invoke("get_hourly_rate", {
+            path: workbookPath
+        });
+
+        hourlyRateInput.value = `$${rate.toFixed(2)}`;
+    } catch (error) {
+        console.error("Failed to retrieve hourly rate:", error);
+        DisplayError("Failed to retrieve hourly rate.");
+    }
+}
+
+hourlyRateInput.addEventListener("change", async () => {
+    if (!workbookPath) return;
+
+    // Remove currency formatting and parse the number.
+    const rate = parseFloat(
+        hourlyRateInput.value.replace(/[$,]/g, "")
+    );
+
+    if (!Number.isFinite(rate) || rate < 0) {
+        await refreshHourlyRate();
+        return;
+    }
+
+    try {
+        await invoke("set_hourly_rate", {
+            path: workbookPath,
+            rate
+        });
+
+        // Normalize the displayed value.
+        hourlyRateInput.value = `$${rate.toFixed(2)}`;
+
+    } catch (error) {
+        console.error("Failed to save hourly rate:", error);
+        DisplayError("Failed to save hourly rate. Is the timesheet file opened? It must be closed."); 
+        await refreshHourlyRate();
+    }
+});
 
 // ------------------------------------
 // Startup
@@ -174,6 +230,8 @@ async function initializeApp() {
         if (settings.workbook_exists) {
             showWorkbookView();
             await refreshTrackingState();
+            await refreshHourlyRate();
+            await refreshWorkbookTotals();
         } else {
             workbookPath = null;
             showEmptyState();
@@ -272,6 +330,7 @@ startButton.addEventListener("click", async () => {
         );
     } catch (error) {
         console.error("Failed to start tracking:", error);
+        DisplayError("Failed to start tracking. Is the timesheet file opened? It must be closed.");
     }
 });
 
@@ -293,7 +352,84 @@ stopButton.addEventListener("click", async () => {
             state.is_tracking,
             state.start_timestamp
         );
+        await refreshWorkbookTotals();
     } catch (error) {
         console.error("Failed to stop tracking:", error);
+        DisplayError("Failed to stop tracking. Is the timesheet file opened? It must be closed.");
     }
 });
+
+// ------------------------------------
+// Error messaging
+// ------------------------------------
+
+let errorTimeout = null;
+
+function DisplayError(message) {
+    const toast = document.getElementById("error-toast");
+    const messageElement = document.getElementById("error-message");
+
+    if (!toast || !messageElement) return;
+
+    // Update message
+    messageElement.textContent = message;
+
+    // Reset existing timeout
+    clearTimeout(errorTimeout);
+
+    // Show notification
+    toast.classList.add("show");
+
+    // Hide after 800ms
+    errorTimeout = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 2000);
+}
+
+// ------------------------------------
+// Workbook totals
+// ------------------------------------
+
+function formatHours(decimalHours) {
+    const totalMinutes = Math.round(decimalHours * 60);
+
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    return `${hours}h ${minutes}m`;
+}
+
+function formatCurrency(amount) {
+    return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD"
+    }).format(amount);
+}
+
+async function refreshWorkbookTotals() {
+    if (!workbookPath) return;
+
+    try {
+        const totals = await invoke("get_workbook_totals", {
+            path: workbookPath
+        });
+
+        // Today's totals
+        document.getElementById("today-hours").textContent =
+            formatHours(totals.today_hours);
+
+        document.getElementById("today-money").textContent =
+            formatCurrency(totals.today_earnings);
+
+        // Billing period totals
+        document.getElementById("billing-hours").textContent =
+            formatHours(totals.billing_hours);
+
+        document.getElementById("billing-money").textContent =
+            formatCurrency(totals.billing_earnings);
+
+    } catch (error) {
+        console.error("Failed to retrieve workbook totals:", error);
+        DisplayError("Failed to retrieve workbook totals");
+    }
+}

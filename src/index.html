@@ -10,6 +10,17 @@
 <main class="app">
 
   <div class="app-window">
+
+    <div class="error-toast" id="error-toast" aria-live="assertive" aria-atomic="true">
+      <div class="error-card">
+        <div class="error-header">
+          <span class="error-indicator"></span>
+          <span>ERROR</span>
+        </div>
+        <div class="error-message" id="error-message"></div>
+      </div>
+    </div>
+    
     <div class="custom-titlebar">
       <div class="titlebar-left section-heading" data-tauri-drag-region>
         <h2 class="section-heading">
@@ -82,7 +93,7 @@
       <div class="content-area" id="workbook-view" hidden>
         <section class="timer-panel" aria-label="Current timer">
           <label class="rate">
-            <input type="text" inputmode="decimal" value="$75.00" aria-label="Hourly rate" />
+            <input type="text" id="hourly-rate" inputmode="decimal" value="$0.00" aria-label="Hourly rate" />
             <span>/ hr</span>
           </label>
           <svg class="watermark" viewBox="0 0 160 160" fill="none" aria-hidden="true">
@@ -151,24 +162,26 @@
           </div>
   
         </section>
-  
+
         <section class="totals-section">
           <div class="section-heading">
             <h2>Time &amp; Earnings</h2>
           </div>
+
           <div class="totals">
             <article class="total-card">
               <div class="total-title">Totals Today</div>
               <div class="total-values">
-                <span class="total-hours">2h 15m</span>
-                <span class="total-money">$168.75</span>
+                <span class="total-hours" id="today-hours">0h 0m</span>
+                <span class="total-money" id="today-money">$0.00</span>
               </div>
             </article>
+
             <article class="total-card">
               <div class="total-title">Billing Period</div>
               <div class="total-values">
-                <span class="total-hours">18h 40m</span>
-                <span class="total-money">$1,400.00</span>
+                <span class="total-hours" id="billing-hours">0h 0m</span>
+                <span class="total-money" id="billing-money">$0.00</span>
               </div>
             </article>
           </div>

@@ -142,6 +142,16 @@ pub struct TrackingState {
     pub start_timestamp: Option<i64>,
 }
 
+#[derive(Debug, Serialize)]
+pub struct WorkbookTotals {
+    pub today_hours: f64,
+    pub today_earnings: f64,
+
+    pub billing_hours: f64,
+    pub hourly_rate: f64,
+    pub billing_earnings: f64,
+}
+
 // ------------------------------------
 // Workbook helpers
 // ------------------------------------
@@ -347,5 +357,112 @@ pub fn stop_tracking(
     Ok(TrackingState {
         is_tracking: false,
         start_timestamp: None,
+    })
+}
+
+// ------------------------------------
+// Hourly rate
+// ------------------------------------
+
+#[tauri::command]
+pub fn get_hourly_rate(path: String) -> Result<f64, String> {
+    let book = load_tracking_workbook(&path)?;
+
+    let sheet = book
+        .sheet_by_name("Sheet1")
+        .map_err(|e| format!("Could not access worksheet: {}", e))?;
+
+    let value = sheet.value("H2");
+
+    value
+        .parse::<f64>()
+        .map_err(|e| format!("Invalid hourly rate in H2: {}", e))
+}
+
+#[tauri::command]
+pub fn set_hourly_rate(
+    path: String,
+    rate: f64,
+) -> Result<(), String> {
+    if !rate.is_finite() || rate < 0.0 {
+        return Err("Hourly rate must be a valid non-negative number.".into());
+    }
+
+    let mut book = load_tracking_workbook(&path)?;
+
+    let sheet = book
+        .sheet_by_name_mut("Sheet1")
+        .map_err(|e| format!("Could not access worksheet: {}", e))?;
+
+    sheet.cell_mut("H2").set_value_number(rate);
+
+    save_tracking_workbook(&book, &path)?;
+
+    Ok(())
+}
+
+
+// ------------------------------------
+// Get workbook totals
+// ------------------------------------
+
+#[tauri::command]
+pub fn get_workbook_totals(
+    path: String,
+) -> Result<WorkbookTotals, String> {
+    let book = load_tracking_workbook(&path)?;
+
+    let sheet = book
+        .sheet_by_name("Sheet1")
+        .map_err(|e| format!("Could not access worksheet: {}", e))?;
+
+    // ------------------------------------
+    // Billing period totals
+    // ------------------------------------
+
+    let billing_hours = sheet.value("G2")
+        .parse::<f64>()
+        .unwrap_or(0.0);
+
+    let hourly_rate = sheet.value("H2")
+        .parse::<f64>()
+        .map_err(|e| format!("Invalid hourly rate in H2: {}", e))?;
+
+    let billing_earnings = sheet.value("I2")
+        .parse::<f64>()
+        .unwrap_or(0.0);
+
+    // ------------------------------------
+    // Today's totals
+    // ------------------------------------
+
+    let today = Local::now()
+        .format("%Y-%m-%d")
+        .to_string();
+
+    let mut today_hours = 0.0;
+
+    for row in 2..=sheet.highest_row() {
+        let date = sheet.value(format!("A{}", row));
+
+        if date.trim() != today {
+            continue;
+        }
+
+        let duration = sheet.value(format!("D{}", row));
+
+        if let Ok(hours) = duration.parse::<f64>() {
+            today_hours += hours;
+        }
+    }
+
+    let today_earnings = today_hours * hourly_rate;
+
+    Ok(WorkbookTotals {
+        today_hours,
+        today_earnings,
+        billing_hours,
+        hourly_rate,
+        billing_earnings,
     })
 }

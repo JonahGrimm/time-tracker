@@ -61,6 +61,7 @@ body {
 
 .timer-panel {
   position: relative;
+  isolation: isolate;
   flex: 0 0 auto;
   overflow: hidden;
   min-height: 150px;
@@ -71,10 +72,14 @@ body {
   justify-content: center;
   border: 1px solid var(--border);
   border-radius: 13px;
+
   background:
           radial-gradient(ellipse at 50% 28%, rgba(83, 145, 207, .12), transparent 64%),
           linear-gradient(145deg, #1a2635, var(--panel));
+
+  transition: border-color .5s ease !important;
 }
+
 
 .watermark {
   position: absolute;
@@ -312,6 +317,10 @@ body {
 }
 
 .total-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
   min-width: 0;
   padding: 9px 10px;
   border: 1px solid var(--border);
@@ -513,7 +522,6 @@ body {
   font-size: 11px;
   font-weight: 650;
   cursor: pointer;
-  transition: background .15s, border-color .15s;
 }
 
 .primary-button {
@@ -614,7 +622,6 @@ body {
   justify-content: center;
   gap: 9px;
   cursor: pointer;
-  transition: background .15s, border-color .15s;
 }
 
 .start-button:hover {
@@ -641,7 +648,9 @@ body {
 }
 
 /* Tracking theme */
-
+* {
+  transition: all .5s ease !important;
+}
 body.is-tracking {
   --bg: #111a17;
   --panel: #192720;
@@ -658,9 +667,22 @@ body.is-tracking {
 
 body.is-tracking .timer-panel {
   border-color: #365b42;
+}
+
+.timer-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
   background:
           radial-gradient(ellipse at 50% 28%, rgba(92, 185, 119, .16), transparent 64%),
           linear-gradient(145deg, #20372a, var(--panel));
+  transition: opacity .5s ease;
+}
+
+body.is-tracking .timer-panel::before {
+  opacity: 1;
 }
 
 body.is-tracking .watermark {
@@ -682,10 +704,100 @@ body.is-tracking .status-dot {
   box-shadow: 0 0 7px rgba(131, 217, 155, .5);
 }
 
-body.is-tracking .total-card {
+body.is-tracking .total-card::before {
+  opacity: 1;
+}
+
+.total-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
   background: linear-gradient(145deg, #203329, #192720);
+  transition: opacity .5s ease;
 }
 
 body.is-tracking .sessions {
   scrollbar-color: #466b50 transparent;
+}
+
+/* Error notification */
+
+.app-window {
+  position: relative;
+}
+
+.error-toast {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+
+  background: rgba(5, 9, 14, .35);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transition: opacity .22s ease, visibility .22s ease !important;
+}
+
+.error-toast.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.error-card {
+  width: 100%;
+  max-width: 380px;
+  overflow: hidden;
+
+  border: 1px solid #65414b;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #241d25, #1b1e27);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .4);
+
+  transform: scale(1.2) translateY(5px);
+  transition: transform .22s ease !important;
+}
+
+.error-toast.show .error-card {
+  transform: scale(1) translateY(0);
+}
+
+.error-header {
+  min-height: 32px;
+  padding: 0 12px;
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  border-bottom: 1px solid #54343e;
+  background: var(--danger-bg);
+  color: var(--danger);
+
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.error-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #df858c;
+  box-shadow: 0 0 7px rgba(223, 133, 140, .45);
+}
+
+.error-message {
+  padding: 12px;
+  color: #e5d6da;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
