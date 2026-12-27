@@ -328,28 +328,109 @@ pub fn stop_tracking(
     let now = Local::now();
     let end_timestamp = now.timestamp_millis();
 
-    // Calculate duration using the full date and time.
-    let elapsed_seconds =
-        (end_timestamp - start_timestamp) as f64 / 1000.0;
-
-    if elapsed_seconds < 0.0 {
+    if end_timestamp < start_timestamp {
         return Err("The system clock is earlier than the session start.".into());
     }
 
-    // Store duration as decimal hours.
+    // Convert the original timestamp into local time.
+    let mut segment_start = Local
+        .timestamp_millis_opt(start_timestamp)
+        .single()
+        .ok_or_else(|| "Invalid session start timestamp.".to_string())?;
+
+    let mut segment_start_timestamp = start_timestamp;
+    let mut current_row = row;
+
+    // Split the session at each midnight boundary.
+    loop {
+        let next_date = segment_start
+            .date_naive()
+            .succ_opt()
+            .ok_or_else(|| "Could not calculate the next session date.".to_string())?;
+
+        let next_midnight = next_date.and_time(chrono::NaiveTime::MIN);
+
+        let midnight = Local
+            .from_local_datetime(&next_midnight)
+            .single()
+            .ok_or_else(|| "Could not resolve the next local midnight.".to_string())?;
+
+        let midnight_timestamp = midnight.timestamp_millis();
+
+        // No more midnight boundaries before the stop time.
+        if midnight_timestamp >= end_timestamp {
+            break;
+        }
+
+        // Calculate duration up to midnight, using the exact timestamp.
+        let duration_hours =
+            (midnight_timestamp - segment_start_timestamp) as f64 / 3_600_000.0;
+
+        // Close the current session at midnight.
+        sheet
+            .cell_mut(format!("C{}", current_row))
+            .set_value("00:00:00");
+
+        sheet
+            .cell_mut(format!("D{}", current_row))
+            .set_value_number(duration_hours);
+
+        sheet
+            .cell_mut(format!("E{}", current_row))
+            .set_value(note.clone());
+
+        // Find the next available entry row.
+        let mut next_row = 2;
+
+        while !sheet.value(format!("A{}", next_row)).trim().is_empty()
+            || !sheet.value(format!("B{}", next_row)).trim().is_empty()
+        {
+            next_row += 1;
+        }
+
+        current_row = next_row;
+
+        // Start the next session exactly at midnight.
+        segment_start = midnight;
+        segment_start_timestamp = midnight_timestamp;
+
+        sheet
+            .cell_mut(format!("A{}", current_row))
+            .set_value(segment_start.format("%Y-%m-%d").to_string());
+
+        sheet
+            .cell_mut(format!("B{}", current_row))
+            .set_value("00:00:00");
+
+        sheet
+            .cell_mut(format!("C{}", current_row))
+            .set_value("");
+
+        sheet
+            .cell_mut(format!("D{}", current_row))
+            .set_value("");
+
+        sheet
+            .cell_mut(format!("E{}", current_row))
+            .set_value("");
+    }
+
+    // Finish the final session at the actual stop time.
+    let elapsed_seconds =
+        (end_timestamp - segment_start_timestamp) as f64 / 1000.0;
+
     let duration_hours = elapsed_seconds / 3600.0;
 
-    // Write the session end.
     sheet
-        .cell_mut(format!("C{}", row))
+        .cell_mut(format!("C{}", current_row))
         .set_value(now.format("%H:%M:%S").to_string());
 
     sheet
-        .cell_mut(format!("D{}", row))
+        .cell_mut(format!("D{}", current_row))
         .set_value_number(duration_hours);
 
     sheet
-        .cell_mut(format!("E{}", row))
+        .cell_mut(format!("E{}", current_row))
         .set_value(note);
 
     save_tracking_workbook(&book, &path)?;
