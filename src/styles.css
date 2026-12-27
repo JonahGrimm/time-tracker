@@ -252,8 +252,14 @@ body {
   background: var(--panel);
   color: var(--muted);
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   outline: none;
+}
+
+.period-select:hover {
+  background: var(--panel-soft);
+  border-color: #405873;
+  color: var(--text);
 }
 
 .sessions {
@@ -293,6 +299,11 @@ body {
   font-size: 10px;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.note:hover {
+  background: var(--panel-soft);
+  border-color: #405873;
+  color: var(--text);
 }
 
 .session-time {
@@ -722,6 +733,10 @@ body.is-tracking .sessions {
   scrollbar-color: #466b50 transparent;
 }
 
+body.is-tracking .session {
+  border-color: var(--border);
+}
+
 /* Error notification */
 
 .app-window {
@@ -800,4 +815,56 @@ body.is-tracking .sessions {
   font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+/* Refresh button */
+.refresh-button {
+  max-width: 125px;
+  height: 25px;
+  padding: 0 8px 0 8px;
+  font-size: 11px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+
+  cursor: pointer;
+  transition:
+          background .15s ease,
+          border-color .15s ease,
+          color .15s ease;
+}
+
+.refresh-button:hover {
+  background: var(--panel-soft);
+  border-color: #405873;
+  color: var(--text);
+}
+
+.refresh-button:active {
+  transform: scale(.95);
+}
+
+.refresh-button svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.refresh-button.spinning svg {
+  animation: refresh-spin .7s linear infinite;
+}
+
+.refresh-button:disabled {
+  cursor: default;
+}
+
+@keyframes refresh-spin {
+  to { transform: rotate(360deg); }
 }

@@ -4,6 +4,32 @@ const { invoke } = window.__TAURI__.core;
 let workbookPath = null;
 
 // ------------------------------------
+// General app update
+// ------------------------------------
+
+async function updateAll() {
+    await refreshTrackingState();
+    await refreshHourlyRate();
+    await refreshWorkbookTotals();
+}
+
+document.getElementById("refresh-button").addEventListener("click", async () => {
+    const button = document.getElementById("refresh-button");
+
+    if (!workbookPath || button.disabled) return;
+
+    button.disabled = true;
+    button.classList.add("spinning");
+    
+    try {
+        await updateAll();
+    } finally {
+        button.disabled = false;
+        button.classList.remove("spinning");
+    }
+});
+
+// ------------------------------------
 // Window controls
 // ------------------------------------
 
@@ -74,9 +100,7 @@ async function openWorkbook() {
 
         workbookPath = settings.workbook_path;
         showWorkbookView();
-        await refreshTrackingState();
-        await refreshHourlyRate();
-        await refreshWorkbookTotals();
+        await updateAll();
 
     } catch (error) {
         console.error("Failed to open workbook:", error);
@@ -118,9 +142,7 @@ async function createWorkbook() {
 
         workbookPath = settings.workbook_path;
         showWorkbookView();
-        await refreshTrackingState();
-        await refreshHourlyRate();
-        await refreshWorkbookTotals();
+        await updateAll();
 
     } catch (error) {
         console.error("Failed to create workbook:", error);
@@ -229,9 +251,7 @@ async function initializeApp() {
 
         if (settings.workbook_exists) {
             showWorkbookView();
-            await refreshTrackingState();
-            await refreshHourlyRate();
-            await refreshWorkbookTotals();
+            await updateAll();
         } else {
             workbookPath = null;
             showEmptyState();
