@@ -510,23 +510,15 @@ pub fn get_workbook_totals(
         .map_err(|e| format!("Could not access worksheet: {}", e))?;
 
     // ------------------------------------
-    // Billing period totals
+    // Hourly rate
     // ------------------------------------
-
-    let billing_hours = sheet.value("G2")
-        .parse::<f64>()
-        .unwrap_or(0.0);
 
     let hourly_rate = sheet.value("H2")
         .parse::<f64>()
         .map_err(|e| format!("Invalid hourly rate in H2: {}", e))?;
 
-    let billing_earnings = sheet.value("I2")
-        .parse::<f64>()
-        .unwrap_or(0.0);
-
     // ------------------------------------
-    // Today's totals
+    // Calculate session totals
     // ------------------------------------
 
     let today = Local::now()
@@ -534,22 +526,32 @@ pub fn get_workbook_totals(
         .to_string();
 
     let mut today_hours = 0.0;
+    let mut billing_hours = 0.0;
 
     for row in 2..=sheet.highest_row() {
-        let date = sheet.value(format!("A{}", row));
-
-        if date.trim() != today {
-            continue;
-        }
-
         let duration = sheet.value(format!("D{}", row));
 
-        if let Ok(hours) = duration.parse::<f64>() {
+        let Ok(hours) = duration.parse::<f64>() else {
+            continue;
+        };
+
+        // All completed sessions contribute to billing totals.
+        billing_hours += hours;
+
+        // Only today's sessions contribute to today's totals.
+        let date = sheet.value(format!("A{}", row));
+
+        if date.trim() == today {
             today_hours += hours;
         }
     }
 
+    // ------------------------------------
+    // Calculate earnings
+    // ------------------------------------
+
     let today_earnings = today_hours * hourly_rate;
+    let billing_earnings = billing_hours * hourly_rate;
 
     Ok(WorkbookTotals {
         today_hours,
