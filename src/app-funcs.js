@@ -373,7 +373,7 @@ stopButton.addEventListener("click", async () => {
             state.is_tracking,
             state.start_timestamp
         );
-        await refreshWorkbookTotals();
+        await updateAll();
     } catch (error) {
         console.error("Failed to stop tracking:", error);
         DisplayError("Failed to stop tracking. Is the timesheet file opened? It must be closed.");
@@ -495,7 +495,7 @@ async function refreshSessions() {
             path: workbookPath,
             period: periodSelect.value
         });
-
+        
         sessionsList.replaceChildren();
 
         if (sessions.length === 0) {
