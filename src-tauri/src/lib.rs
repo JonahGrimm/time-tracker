@@ -23,6 +23,7 @@ pub fn run() {
             workbook::get_hourly_rate,
             workbook::set_hourly_rate,
             workbook::get_workbook_totals,
+            workbook::get_sessions,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application")

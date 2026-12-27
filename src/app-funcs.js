@@ -11,6 +11,7 @@ async function updateAll() {
     await refreshTrackingState();
     await refreshHourlyRate();
     await refreshWorkbookTotals();
+    await refreshSessions();
 }
 
 document.getElementById("refresh-button").addEventListener("click", async () => {
@@ -451,5 +452,96 @@ async function refreshWorkbookTotals() {
     } catch (error) {
         console.error("Failed to retrieve workbook totals:", error);
         DisplayError("Failed to retrieve workbook totals");
+    }
+}
+
+// ------------------------------------
+// Sessions
+// ------------------------------------
+
+const sessionsList = document.getElementById("sessions-list");
+const periodSelect = document.getElementById("period-select");
+periodSelect.addEventListener("change", refreshSessions);
+
+function formatSessionTime(time) {
+    if (!time) return "";
+
+    const [hours, minutes] = time.split(":").map(Number);
+
+    const period = hours >= 12 ? "PM" : "AM";
+    const displayHours = hours % 12 || 12;
+
+    return `${String(displayHours).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${period}`;
+}
+
+function formatSessionDuration(decimalHours) {
+    if (decimalHours == null) return "";
+
+    const totalMinutes = Math.round(decimalHours * 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    if (hours === 0) return `${minutes}m`;
+    if (minutes === 0) return `${hours}h`;
+
+    return `${hours}h ${minutes}m`;
+}
+
+async function refreshSessions() {
+    if (!workbookPath) return;
+
+    try {
+        const sessions = await invoke("get_sessions", {
+            path: workbookPath,
+            period: periodSelect.value
+        });
+
+        sessionsList.replaceChildren();
+
+        if (sessions.length === 0) {
+            const emptyMessage = document.createElement("div");
+            emptyMessage.className = "sessions-empty";
+            emptyMessage.textContent = "No sessions found.";
+            sessionsList.appendChild(emptyMessage);
+            return;
+        }
+
+        for (const session of sessions) {
+            const sessionElement = document.createElement("div");
+            sessionElement.className = "session";
+
+            const sessionInfo = document.createElement("div");
+            sessionInfo.className = "session-info";
+
+            const sessionNote = document.createElement("span");
+            sessionNote.className = "session-note";
+            sessionNote.textContent = session.note || "Untitled session";
+            sessionNote.title = session.note || "Untitled session";
+            if (!session.note) sessionNote.classList.add("untitled");
+
+            const sessionTime = document.createElement("span");
+            sessionTime.className = "session-time";
+
+            const startTime = formatSessionTime(session.start_time);
+            const endTime = session.end_time
+                ? formatSessionTime(session.end_time)
+                : "In progress";
+
+            sessionTime.textContent = `${startTime} – ${endTime}`;
+
+            const sessionDuration = document.createElement("span");
+            sessionDuration.className = "session-duration";
+
+            sessionDuration.textContent = session.duration_hours != null
+                ? formatSessionDuration(session.duration_hours)
+                : "Tracking";
+
+            sessionInfo.append(sessionNote, sessionTime);
+            sessionElement.append(sessionInfo, sessionDuration);
+
+            sessionsList.appendChild(sessionElement);
+        }
+    } catch (error) {
+        console.error("Failed to retrieve sessions:", error);
     }
 }

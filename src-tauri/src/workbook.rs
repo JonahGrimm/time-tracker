@@ -135,6 +135,9 @@ pub fn create_workbook(
     crate::settings::set_workbook_path(app, path)
 }
 
+// ------------------------------------
+// Structs
+// ------------------------------------
 
 #[derive(Debug, Serialize)]
 pub struct TrackingState {
@@ -150,6 +153,15 @@ pub struct WorkbookTotals {
     pub billing_hours: f64,
     pub hourly_rate: f64,
     pub billing_earnings: f64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SessionEntry {
+    pub date: String,
+    pub start_time: String,
+    pub end_time: Option<String>,
+    pub duration_hours: Option<f64>,
+    pub note: String,
 }
 
 // ------------------------------------
@@ -546,4 +558,81 @@ pub fn get_workbook_totals(
         hourly_rate,
         billing_earnings,
     })
+}
+
+// ------------------------------------
+// Get sessions
+// ------------------------------------
+
+#[tauri::command]
+pub fn get_sessions(
+    path: String,
+    period: String,
+) -> Result<Vec<SessionEntry>, String> {
+    let book = load_tracking_workbook(&path)?;
+
+    let sheet = book
+        .sheet_by_name("Sheet1")
+        .map_err(|e| format!("Could not access worksheet: {}", e))?;
+
+    let today = Local::now().date_naive();
+
+    let target_date = match period.as_str() {
+        "today" => Some(today),
+        "yesterday" => Some(
+            today
+                .pred_opt()
+                .ok_or_else(|| "Could not calculate yesterday's date.".to_string())?
+        ),
+        "all" => None,
+        _ => return Err("Invalid session date range.".into()),
+    };
+
+    let mut sessions = Vec::new();
+
+    for row in 2..=sheet.highest_row() {
+        let date = sheet.value(format!("A{}", row)).trim().to_string();
+
+        if date.is_empty() {
+            continue;
+        }
+
+        // Filter by date when requested.
+        if let Some(target) = target_date {
+            if date != target.format("%Y-%m-%d").to_string() {
+                continue;
+            }
+        }
+
+        let start_time = sheet.value(format!("B{}", row)).trim().to_string();
+
+        if start_time.is_empty() {
+            continue;
+        }
+
+        let end_time = sheet.value(format!("C{}", row)).trim().to_string();
+        let duration = sheet.value(format!("D{}", row)).trim().to_string();
+        let note = sheet.value(format!("E{}", row)).trim().to_string();
+
+        sessions.push(SessionEntry {
+            date,
+            start_time,
+            end_time: if end_time.is_empty() {
+                None
+            } else {
+                Some(end_time)
+            },
+            duration_hours: if duration.is_empty() {
+                None
+            } else {
+                duration.parse::<f64>().ok()
+            },
+            note,
+        });
+    }
+
+    // Show newest sessions first.
+    sessions.reverse();
+
+    Ok(sessions)
 }

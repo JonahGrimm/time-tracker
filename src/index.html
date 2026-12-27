@@ -124,41 +124,13 @@
         <section class="sessions-section">
           <div class="section-heading">
             <label class="field-label">Billing Period Sessions</label>
-            <select class="period-select" aria-label="Session date range">
-              <option>Today</option>
-              <option>Yesterday</option>
-              <option>All sessions</option>
+            <select id="period-select" class="period-select" aria-label="Session date range">
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="all">All sessions</option>
             </select>
           </div>
-          <div class="sessions">
-            <div class="session">
-              <div class="session-info">
-                <span class="session-note">Level design and environment work</span>
-                <span class="session-time">09:00 AM – 10:30 AM</span>
-              </div>
-              <span class="session-duration">1h 30m</span>
-            </div>
-            <div class="session">
-              <div class="session-info">
-                <span class="session-note">Implementing the train interaction system</span>
-                <span class="session-time">11:00 AM – 11:45 AM</span>
-              </div>
-              <span class="session-duration">45m</span>
-            </div>
-            <div class="session">
-              <div class="session-info">
-                <span class="session-note">Working on the code</span>
-                <span class="session-time">10:00 AM – 10:45 AM</span>
-              </div>
-              <span class="session-duration">45m</span>
-            </div>
-            <div class="session">
-              <div class="session-info">
-                <span class="session-note">Working on the game</span>
-                <span class="session-time">9:00 AM – 9:45 AM</span>
-              </div>
-              <span class="session-duration">45m</span>
-            </div>
+          <div class="sessions" id="sessions-list">
           </div>
   
         </section>

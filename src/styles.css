@@ -235,7 +235,7 @@ body {
 }
 
 .section-heading h2 {
-  margin: 10px 0 0 0;
+  margin: 0px;
   color: #dfe9f4;
   font-size: 12px;
   font-weight: 650;
@@ -264,8 +264,11 @@ body {
 
 .sessions {
   flex: 1 1 auto;
-  min-height: 0;
+  height: 146px;
+  min-height: 146px;
+  max-height: 146px;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #405873 transparent;
@@ -276,6 +279,7 @@ body {
 }
 
 .session {
+  flex-shrink: 0;
   min-height: 36px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -289,6 +293,8 @@ body {
 .session-info {
   min-width: 0;
   display: flex;
+  flex: 1;
+  overflow: hidden;
   flex-direction: column;
   gap: 2px;
 }
@@ -299,6 +305,11 @@ body {
   font-size: 10px;
   white-space: nowrap;
   text-overflow: ellipsis;
+  display: block;
+}
+.session-note.untitled {
+  font-style: italic;
+  color: var(--muted);
 }
 .note:hover {
   background: var(--panel-soft);
@@ -310,6 +321,7 @@ body {
   color: var(--faint);
   font-size: 9px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .session-duration {
@@ -317,6 +329,16 @@ body {
   font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.sessions-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .totals-section { flex: 0 0 auto; }
