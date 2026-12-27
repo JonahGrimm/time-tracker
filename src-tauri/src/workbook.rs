@@ -563,6 +563,68 @@ pub fn get_workbook_totals(
 }
 
 // ------------------------------------
+// Excel date/time conversion
+// ------------------------------------
+
+fn normalize_excel_date(value: &str) -> Option<String> {
+    let value = value.trim();
+
+    // Already in the app's YYYY-MM-DD format.
+    if let Ok(date) = NaiveDate::parse_from_str(value, "%Y-%m-%d") {
+        return Some(date.format("%Y-%m-%d").to_string());
+    }
+
+    // Excel may also store dates as MM-DD-YY text.
+    if let Ok(date) = NaiveDate::parse_from_str(value, "%m-%d-%y") {
+        return Some(date.format("%Y-%m-%d").to_string());
+    }
+
+    // Excel's 1900 date system uses 1899-12-30 as its epoch.
+    if let Ok(serial) = value.parse::<f64>() {
+        let days = serial.floor() as i64;
+
+        let excel_epoch = NaiveDate::from_ymd_opt(1899, 12, 30)?;
+
+        let date = excel_epoch.checked_add_signed(
+            chrono::Duration::days(days)
+        )?;
+
+        return Some(date.format("%Y-%m-%d").to_string());
+    }
+
+    None
+}
+
+fn normalize_excel_time(value: &str) -> Option<String> {
+    let value = value.trim();
+
+    // Already in HH:MM:SS format.
+    if let Ok(time) = NaiveTime::parse_from_str(value, "%H:%M:%S") {
+        return Some(time.format("%H:%M:%S").to_string());
+    }
+
+    // Also accept HH:MM.
+    if let Ok(time) = NaiveTime::parse_from_str(value, "%H:%M") {
+        return Some(time.format("%H:%M:%S").to_string());
+    }
+
+    // Excel stores times as fractions of a 24-hour day.
+    if let Ok(serial) = value.parse::<f64>() {
+        let seconds = (serial.fract() * 86_400.0).round() as i64;
+        let seconds = seconds.rem_euclid(86_400) as u32;
+
+        let time = NaiveTime::from_num_seconds_from_midnight_opt(
+            seconds,
+            0
+        )?;
+
+        return Some(time.format("%H:%M:%S").to_string());
+    }
+
+    None
+}
+
+// ------------------------------------
 // Get sessions
 // ------------------------------------
 
@@ -593,11 +655,11 @@ pub fn get_sessions(
     let mut sessions = Vec::new();
 
     for row in 2..=sheet.highest_row() {
-        let date = sheet.value(format!("A{}", row)).trim().to_string();
+        let raw_date = sheet.value(format!("A{}", row));
 
-        if date.is_empty() {
+        let Some(date) = normalize_excel_date(&raw_date) else {
             continue;
-        }
+        };
 
         // Filter by date when requested.
         if let Some(target) = target_date {
@@ -606,25 +668,28 @@ pub fn get_sessions(
             }
         }
 
-        let start_time = sheet.value(format!("B{}", row)).trim().to_string();
+        let raw_start_time = sheet.value(format!("B{}", row));
 
-        if start_time.is_empty() {
+        let Some(start_time) = normalize_excel_time(&raw_start_time) else {
             continue;
-        }
+        };
 
-        let end_time = sheet.value(format!("C{}", row)).trim().to_string();
-        let duration = sheet.value(format!("D{}", row)).trim().to_string();
+        let raw_end_time = sheet.value(format!("C{}", row));
+
+        let end_time = if raw_end_time.trim().is_empty() {
+            None
+        } else {
+            normalize_excel_time(&raw_end_time)
+        };
+
+        let duration = sheet.value(format!("D{}", row));
         let note = sheet.value(format!("E{}", row)).trim().to_string();
 
         sessions.push(SessionEntry {
             date,
             start_time,
-            end_time: if end_time.is_empty() {
-                None
-            } else {
-                Some(end_time)
-            },
-            duration_hours: if duration.is_empty() {
+            end_time,
+            duration_hours: if duration.trim().is_empty() {
                 None
             } else {
                 duration.parse::<f64>().ok()
